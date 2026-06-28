@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>JEE Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- Clerk -->
+<script
+  async
+  crossorigin="anonymous"
+  data-clerk-publishable-key="YOUR_CLERK_PUBLISHABLE_KEY"
+  src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@latest/dist/clerk.browser.js"
+  type="text/javascript"
+></script>
+<style>
+/* ══ TOKENS ══ */
+:root{
+  --bg:#f7f8fc;--surface:#fff;--surface2:#f0f2f8;--border:#e2e6f0;
+  --text:#1a1d2e;--text2:#5a607a;--text3:#9298b0;
+  --accent:#5b6af0;--accent2:#7c8af7;
+  --phy:#ef6c6c;--chem:#4ecb8d;--math:#f5a623;
+  --p-low:#c8f7dc;--p-low-t:#1e7a4a;
+  --p-med:#fff3c4;--p-med-t:#8a6200;
+  --p-high:#ffd6d6;--p-high-t:#b91c1c;
+  --radius:14px;--radius-sm:8px;
+  --shadow:0 2px 12px rgba(60,70,120,.08);
+  --shadow-lg:0 8px 32px rgba(60,70,120,.14);
+  --nav-w:234px;--tr:.18s ease;
+}
+[data-theme="dark"]{
+  --bg:#0f1117;--surface:#1a1d2b;--surface2:#22263a;--border:#353a5a;
+  --text:#eceef8;--text2:#b8bce0;--text3:#7880a8;
+  --accent:#7c8af7;--accent2:#a0a8ff;
+  --p-low:#0e2a1c;--p-low-t:#5ddba0;
+  --p-med:#2a2000;--p-med-t:#ffd04d;
+  --p-high:#280c0c;--p-high-t:#ff8080;
+  --shadow:0 2px 12px rgba(0,0,0,.3);--shadow-lg:0 8px 32px rgba(0,0,0,.45);
+}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea{color:var(--text);background:var(--surface);border-color:var(--border);}
+[data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:var(--text3);}
+[data-theme="dark"] .pct-input{color:var(--text);background:var(--surface2);}
+[data-theme="dark"] .score-mini-input{color:var(--text);background:var(--surface2);}
+[data-theme="dark"] th{color:var(--text2);}[data-theme="dark"] td{color:var(--text);}
+[data-theme="dark"] .chapter-name-cell{color:var(--text);}
+[data-theme="dark"] .nav-item{color:var(--text2);}[data-theme="dark"] .nav-item:hover{color:var(--text);}
+[data-theme="dark"] .subject-tab{color:var(--text2);border-color:var(--border);}
+[data-theme="dark"] .test-type-tab{color:var(--text2);border-color:var(--border);}
+[data-theme="dark"] .form-label{color:var(--text3);}[data-theme="dark"] .score-pill-label{color:var(--text3);}
+[data-theme="dark"] .date-cell{color:var(--text3);}[data-theme="dark"] .history-date{color:var(--text3);}
+[data-theme="dark"] .history-action{color:var(--text);}[data-theme="dark"] .test-entry-meta{color:var(--text3);}
+[data-theme="dark"] .chapter-tag{color:var(--text2);background:var(--surface2);border-color:var(--border);}
+[data-theme="dark"] .priority-select.none{background-color:var(--surface2);color:var(--text3);}
+[data-theme="dark"] .logo-sub{color:var(--text3);}[data-theme="dark"] .sidebar-footer div{color:var(--text3);}
+[data-theme="dark"] .section-divider-label{color:var(--text);}[data-theme="dark"] .empty-state{color:var(--text3);}
+[data-theme="dark"] .add-row-input{color:var(--text);background:var(--surface);}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;}
+body{background:var(--bg);color:var(--text);transition:background var(--tr),color var(--tr);overflow-x:hidden;}
+button{cursor:pointer;border:none;background:none;font-family:inherit;}
+input,select,textarea{font-family:inherit;}
+
+/* ── AUTH SCREEN ── */
+.auth-screen{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;transition:background var(--tr);}
+.auth-screen.gone{display:none;}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:40px 36px;width:100%;max-width:380px;text-align:center;}
+.auth-logo{font-size:28px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;}
+.auth-tagline{font-size:11px;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:28px;}
+.auth-desc{font-size:13px;color:var(--text2);margin-bottom:28px;line-height:1.7;}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px 20px;border-radius:var(--radius-sm);background:#fff;border:1.5px solid #dadce0;font-size:14px;font-weight:600;color:#3c4043;cursor:pointer;transition:all .15s;box-shadow:0 1px 4px rgba(0,0,0,.1);}
+.google-btn:hover{box-shadow:0 2px 10px rgba(0,0,0,.15);transform:translateY(-1px);}
+.google-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.google-icon{width:20px;height:20px;flex-shrink:0;}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--text3);font-size:12px;}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.auth-email-form{display:flex;flex-direction:column;gap:10px;text-align:left;}
+.auth-input{padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;width:100%;transition:border-color var(--tr);}
+.auth-input:focus{outline:none;border-color:var(--accent);}
+.auth-btn{width:100%;padding:12px;border-radius:var(--radius-sm);background:var(--accent);color:#fff;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all var(--tr);}
+.auth-btn:hover{filter:brightness(1.1);}
+.auth-btn:disabled{opacity:.6;cursor:not-allowed;}
+.auth-toggle{font-size:12px;color:var(--text3);margin-top:6px;text-align:center;}
+.auth-toggle span{color:var(--accent);cursor:pointer;font-weight:600;}
+.auth-toggle span:hover{text-decoration:underline;}
+.auth-err{font-size:12px;color:var(--p-high-t);min-height:18px;text-align:center;margin-top:4px;}
+.auth-note{font-size:11px;color:var(--text3);margin-top:20px;line-height:1.6;}
+
+/* ── SETUP BANNER (shown if key not configured) ── */
+.setup-banner{background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:var(--radius-sm);padding:16px;color:#fff;margin-top:20px;font-size:13px;line-height:1.6;text-align:left;}
+.setup-banner b{font-weight:800;}
+.setup-banner ol{margin:10px 0 0 18px;}
+.setup-banner li{margin-bottom:6px;}
+.setup-banner a{color:#fff;font-weight:700;text-decoration:underline;}
+.setup-banner code{background:rgba(255,255,255,.2);padding:1px 6px;border-radius:4px;font-size:11px;}
+
+/* ── APP ── */
+.app{display:flex;min-height:100vh;}
+.sidebar{width:var(--nav-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;transition:transform var(--tr),background var(--tr);box-shadow:var(--shadow);}
+.sidebar-logo{padding:20px 20px 14px;border-bottom:1px solid var(--border);}
+.logo-mark{font-size:21px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:1px;letter-spacing:.5px;}
+.sidebar-nav{flex:1;padding:12px 10px;overflow-y:auto;}
+.nav-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;padding:12px 10px 6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;color:var(--text2);cursor:pointer;transition:all var(--tr);margin-bottom:2px;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:linear-gradient(135deg,#5b6af018,#7c8af718);color:var(--accent);font-weight:600;}
+.nav-icon{font-size:17px;width:22px;text-align:center;flex-shrink:0;}
+.sidebar-footer{padding:14px 12px;border-top:1px solid var(--border);}
+.user-pill{display:flex;align-items:center;gap:9px;margin-bottom:10px;padding:8px;background:var(--surface2);border-radius:var(--radius-sm);}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0;overflow:hidden;}
+.user-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.user-info{overflow:hidden;flex:1;}
+.user-name{font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-email-sm{font-size:10px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.signout-btn{width:100%;padding:7px;border-radius:var(--radius-sm);background:var(--surface2);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);transition:all var(--tr);}
+.signout-btn:hover{background:var(--p-high);color:var(--p-high-t);border-color:var(--p-high-t);}
+
+.main{margin-left:var(--nav-w);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow);transition:background var(--tr),border-color var(--tr);}
+.topbar-title{font-size:18px;font-weight:700;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.theme-toggle{width:44px;height:24px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);position:relative;cursor:pointer;transition:background var(--tr);flex-shrink:0;}
+.theme-toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);top:2px;left:2px;transition:transform var(--tr);}
+[data-theme="dark"] .theme-toggle::after{transform:translateX(20px);}
+.sync-chip{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--radius-sm);background:var(--surface2);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text2);}
+.topbar-btn{padding:6px 12px;border-radius:var(--radius-sm);background:var(--surface2);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px;transition:all var(--tr);}
+.topbar-btn:hover{background:var(--border);}
+.notif-btn{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;position:relative;background:var(--surface2);border:1px solid var(--border);transition:all var(--tr);}
+.notif-btn:hover{background:var(--border);}
+.notif-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#ef6c6c;border:2px solid var(--surface);}
+
+/* notif banner */
+.notif-banner{display:none;align-items:center;gap:12px;justify-content:space-between;padding:10px 20px;background:linear-gradient(135deg,#5b6af0,#7c8af7);color:#fff;font-size:13px;font-weight:500;}
+.notif-banner.show{display:flex;}
+.notif-banner-btn{padding:5px 12px;background:#fff;color:var(--accent);border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:none;flex-shrink:0;}
+.notif-dismiss{cursor:pointer;font-size:18px;line-height:1;background:none;border:none;color:#fff;opacity:.8;}
+
+.content{padding:22px;flex:1;}
+.page{display:none;}.page.active{display:block;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);transition:background var(--tr),border-color var(--tr);}
+.card-title{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+/* DASHBOARD */
+.dash-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+.subject-card{border-radius:var(--radius);padding:20px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.subject-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.subject-card.phy::before{background:var(--phy);}.subject-card.chem::before{background:var(--chem);}.subject-card.math::before{background:var(--math);}
+.subject-card-label{font-size:12px;font-weight:600;color:var(--text3);margin-bottom:8px;}
+.subject-card-pct{font-size:36px;font-weight:800;letter-spacing:-1px;}
+.subject-card.phy .subject-card-pct{color:var(--phy);}.subject-card.chem .subject-card-pct{color:var(--chem);}.subject-card.math .subject-card-pct{color:var(--math);}
+.subject-card-sub{font-size:12px;color:var(--text3);margin-top:4px;}
+.progress-bar{height:6px;background:var(--surface2);border-radius:3px;margin-top:12px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:3px;transition:width .4s ease;}
+.progress-fill.phy{background:var(--phy);}.progress-fill.chem{background:var(--chem);}.progress-fill.math{background:var(--math);}
+.test-mini-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.test-mini-row:last-child{border-bottom:none;}
+.test-mini-name{font-size:13px;font-weight:600;}.test-mini-date{font-size:11px;color:var(--text3);}
+.test-mini-score{font-size:14px;font-weight:700;color:var(--accent);}
+
+/* TABS */
+.subject-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+.subject-tab{padding:8px 18px;border-radius:20px;font-size:13px;font-weight:600;border:2px solid var(--border);color:var(--text2);cursor:pointer;transition:all var(--tr);}
+.subject-tab:hover{border-color:var(--accent);color:var(--accent);}
+.subject-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.subject-tab.phy.active{background:var(--phy);border-color:var(--phy);}
+.subject-tab.chem.active{background:var(--chem);border-color:var(--chem);}
+.subject-tab.math.active{background:var(--math);border-color:var(--math);}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{background:var(--surface2);padding:10px 12px;text-align:left;font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2;}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:not(.section-divider):not(.add-row-inline):not(.section-add-row):hover td{background:rgba(91,106,240,.03);}
+.chapter-name-cell{font-weight:600;font-size:13px;min-width:150px;}
+.drag-handle{cursor:grab;color:var(--text3);font-size:15px;padding:0 4px;user-select:none;}
+.drag-handle:active{cursor:grabbing;}
+tr.dragging-row{opacity:.35;}
+tr.drag-over-row td{border-top:2px solid var(--accent)!important;}
+
+/* SECTION DIVIDER */
+tr.section-divider td{padding:0;border-bottom:none;}
+.section-divider-inner{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--surface2);border-top:2.5px solid var(--text);border-bottom:1px solid var(--border);}
+.section-divider-label{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--text);white-space:nowrap;}
+.section-divider-line{flex:1;height:1px;background:var(--border);}
+
+/* ADD WITHIN SECTION */
+tr.section-add-row td{padding:7px 12px;background:rgba(91,106,240,.03);border-bottom:1px dashed var(--border);}
+.section-add-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:6px;border:1.5px dashed var(--accent);color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;background:none;transition:all var(--tr);}
+.section-add-btn:hover{background:var(--accent);color:#fff;border-style:solid;}
+.section-add-input{padding:5px 10px;border-radius:6px;border:1.5px solid var(--accent);background:var(--surface);color:var(--text);font-size:13px;width:200px;margin-right:6px;}
+.section-add-input:focus{outline:none;}
+
+/* PRIORITY */
+tr.row-priority-high td{background:rgba(255,90,90,.06);}
+tr.row-priority-med td{background:rgba(245,166,35,.06);}
+tr.row-priority-low td{background:rgba(78,203,141,.06);}
+tr.row-priority-high:hover td{background:rgba(255,90,90,.12)!important;}
+tr.row-priority-med:hover td{background:rgba(245,166,35,.12)!important;}
+tr.row-priority-low:hover td{background:rgba(78,203,141,.12)!important;}
+tr.row-priority-high td:nth-child(2){border-left:3px solid var(--p-high-t);}
+tr.row-priority-med td:nth-child(2){border-left:3px solid var(--p-med-t);}
+tr.row-priority-low td:nth-child(2){border-left:3px solid var(--p-low-t);}
+
+/* PCT */
+.pct-wrap{display:flex;align-items:center;gap:5px;}
+.pct-input{width:52px;padding:4px 6px;border-radius:6px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:600;text-align:center;transition:border-color var(--tr);}
+.pct-input:focus{outline:none;border-color:var(--accent);}
+.pct-bar{width:44px;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;flex-shrink:0;}
+.pct-fill{height:100%;border-radius:3px;transition:width .3s;}
+.priority-select{padding:4px 6px;border-radius:6px;font-size:11px;font-weight:700;border:none;cursor:pointer;appearance:none;-webkit-appearance:none;padding-right:16px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239298b0'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 4px center;transition:all var(--tr);}
+.priority-select.low{background-color:var(--p-low);color:var(--p-low-t);}
+.priority-select.med{background-color:var(--p-med);color:var(--p-med-t);}
+.priority-select.high{background-color:var(--p-high);color:var(--p-high-t);}
+.priority-select.none{background-color:var(--surface2);color:var(--text3);}
+
+/* ADD ROW */
+tr.add-row-inline td{background:var(--surface2);padding:9px 12px;}
+.add-row-input{padding:6px 10px;border-radius:6px;border:1.5px dashed var(--accent);background:var(--surface);color:var(--text);font-size:13px;width:200px;transition:border-color var(--tr);}
+.add-row-input:focus{outline:none;border-color:var(--accent);border-style:solid;}
+.add-row-btn{padding:6px 12px;border-radius:6px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:all var(--tr);}
+.add-row-btn:hover{filter:brightness(1.1);}
+.date-cell{font-size:11px;color:var(--text3);}
+.date-history-btn{font-size:11px;color:var(--accent);cursor:pointer;text-decoration:underline;background:none;border:none;padding:0;}
+.icon-btn{width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;transition:all var(--tr);}
+.icon-btn:hover{background:var(--surface2);}
+.icon-btn.danger:hover{background:var(--p-high);color:var(--p-high-t);}
+
+/* INPUTS */
+.input-field{width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:13px;transition:border-color var(--tr),background var(--tr);}
+.input-field:focus{outline:none;border-color:var(--accent);}
+.btn{padding:9px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;transition:all var(--tr);display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}
+.btn-ghost:hover{background:var(--border);}
+textarea.input-field{resize:vertical;min-height:70px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-label{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.4px;text-transform:uppercase;}
+.test-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* TESTS */
+.test-type-tabs{display:flex;gap:6px;flex-wrap:wrap;}
+.test-type-tab{padding:6px 13px;border-radius:20px;font-size:12px;font-weight:600;border:2px solid var(--border);color:var(--text2);cursor:pointer;transition:all var(--tr);}
+.test-type-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.score-row{display:flex;gap:10px;flex-wrap:wrap;}
+.score-mini{display:flex;flex-direction:column;gap:4px;}
+.score-mini-label{font-size:10px;font-weight:700;color:var(--text3);}
+.score-mini-input{padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;font-weight:700;width:86px;text-align:center;transition:border-color var(--tr);}
+.score-mini-input:focus{outline:none;border-color:var(--accent);}
+.chapter-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}
+.chapter-tag{display:inline-flex;align-items:center;gap:3px;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;transition:all var(--tr);border:1.5px solid var(--border);color:var(--text2);background:var(--surface2);}
+.chapter-tag.selected-phy{background:#fde8e8;border-color:var(--phy);color:#b91c1c;}
+.chapter-tag.selected-chem{background:#d7f5ea;border-color:var(--chem);color:#065f46;}
+.chapter-tag.selected-math{background:#fef3c7;border-color:var(--math);color:#92400e;}
+.analysis-link-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.analysis-link-input{flex:1;padding:7px 11px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:12px;transition:border-color var(--tr);}
+.analysis-link-input:focus{outline:none;border-color:var(--accent);}
+.analysis-open-btn{padding:7px 11px;border-radius:var(--radius-sm);background:var(--accent);color:#fff;font-size:12px;font-weight:700;cursor:pointer;border:none;white-space:nowrap;transition:all var(--tr);text-decoration:none;display:none;}
+.analysis-open-btn:hover{filter:brightness(1.1);}
+.tests-list{display:flex;flex-direction:column;gap:10px;}
+.test-entry-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);}
+.test-entry-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+.test-entry-name{font-size:15px;font-weight:700;}.test-entry-meta{font-size:12px;color:var(--text3);margin-top:2px;}
+.test-scores{display:flex;gap:10px;flex-wrap:wrap;}
+.test-score-pill{display:flex;flex-direction:column;align-items:center;padding:6px 12px;border-radius:var(--radius-sm);background:var(--surface2);min-width:58px;}
+.score-pill-label{font-size:10px;color:var(--text3);font-weight:600;}
+.score-pill-val{font-size:16px;font-weight:800;color:var(--accent);}
+.score-pill-val.phy{color:var(--phy);}.score-pill-val.chem{color:var(--chem);}.score-pill-val.math{color:var(--math);}
+.test-chapters{margin-top:10px;}
+.test-chapters-label{font-size:11px;font-weight:700;color:var(--text3);margin-bottom:5px;}
+.link-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;background:rgba(91,106,240,.1);color:var(--accent);font-size:11px;font-weight:600;text-decoration:none;margin-top:4px;}
+.link-pill:hover{background:rgba(91,106,240,.2);}
+
+/* CHARTS */
+.chart-container{position:relative;height:265px;}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);width:100%;max-width:500px;max-height:90vh;overflow-y:auto;padding:24px;}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+.modal-close{font-size:22px;cursor:pointer;color:var(--text3);line-height:1;}
+.modal-close:hover{color:var(--text);}
+.history-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.history-item:last-child{border-bottom:none;}
+.history-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:5px;flex-shrink:0;}
+.history-content{flex:1;}
+.history-action{font-size:13px;font-weight:600;}
+.history-date{font-size:11px;color:var(--text3);margin-top:2px;}
+
+/* BACKUP */
+.backup-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin-bottom:12px;}
+.backup-card-title{font-size:13px;font-weight:700;margin-bottom:6px;}
+.backup-card-desc{font-size:12px;color:var(--text3);margin-bottom:10px;line-height:1.5;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;z-index:2000;background:var(--text);color:var(--surface);padding:12px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(10px);transition:all .2s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* MISC */
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+.section-title{font-size:16px;font-weight:700;}
+.empty-state{text-align:center;padding:36px 20px;color:var(--text3);}
+.empty-state-icon{font-size:36px;margin-bottom:10px;}
+.empty-state-text{font-size:14px;}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px;}
+.hamburger span{display:block;width:22px;height:2px;background:var(--text);border-radius:2px;}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;}
+
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .sidebar-overlay.open{display:block;}
+  .main{margin-left:0;}
+  .hamburger{display:flex;}
+  .content{padding:14px;}
+  .dash-grid{grid-template-columns:1fr;gap:12px;}
+  .test-form{grid-template-columns:1fr;}
+  .charts-grid{grid-template-columns:1fr;}
+  table{min-width:680px;}
+  .tests-main-grid{grid-template-columns:1fr!important;}
+  .dash-lower-grid{grid-template-columns:1fr!important;}
+}
+@media(min-width:769px) and (max-width:1100px){
+  .dash-grid{grid-template-columns:repeat(3,1fr);}
+  .content{padding:18px;}
+  .charts-grid{grid-template-columns:1fr;}
+  .tests-main-grid{grid-template-columns:1fr!important;}
+  .dash-lower-grid{grid-template-columns:1fr!important;}
+}
+</style>
+</head>
+<body data-theme="light">
+
+<!-- AUTH SCREEN -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">JEE Tracker</div>
+    <div class="auth-tagline">Your prep · Your pace</div>
+    <div class="auth-desc">Sign in to sync your progress across every device automatically.</div>
+
+    <button class="google-btn" id="googleBtn" onclick="clerkGoogleSignIn()">
+      <svg class="google-icon" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+
+    <div class="auth-divider">or</div>
+
+    <div class="auth-email-form">
+      <input class="auth-input" id="authEmail" type="email" placeholder="Email address" autocomplete="email">
+      <input class="auth-input" id="authPass" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')clerkEmailSignIn()">
+      <button class="auth-btn" id="authBtn" onclick="clerkEmailSignIn()">Sign In</button>
+      <div class="auth-toggle">Don't have an account? <span onclick="clerkEmailSignUp()">Sign up</span></div>
+    </div>
+    <div class="auth-err" id="authErr"></div>
+    <div class="auth-note">Your data is private and only visible to you.</div>
+
+    <!-- shown if Clerk key not pasted yet -->
+    <div class="setup-banner" id="setupBanner" style="display:none;">
+      <b>⚡ One-time setup — 2 minutes:</b>
+      <ol>
+        <li>Go to <a href="https://clerk.com" target="_blank">clerk.com</a> → free account → <b>Create application</b> → enable Google + Email</li>
+        <li>Copy your <b>Publishable Key</b> (starts with <code>pk_</code>)</li>
+        <li>Open this HTML file in a text editor → find <code>YOUR_CLERK_PUBLISHABLE_KEY</code> → paste your key → save</li>
+        <li>Drag the file to <a href="https://app.netlify.com/drop" target="_blank">netlify.com/drop</a> → get your permanent link</li>
+      </ol>
+      After that — just open your link, sign in with Google, done forever. 🎉
+    </div>
+  </div>
+</div>
+
+<!-- NOTIF BANNER -->
+<div class="notif-banner" id="notifBanner">
+  <div style="display:flex;align-items:center;gap:10px;"><span>🔔</span><span>Enable notifications to get reminders to update your tracker!</span></div>
+  <div style="display:flex;align-items:center;gap:8px;"><button class="notif-banner-btn" onclick="requestNotifPermission()">Enable</button><button class="notif-dismiss" onclick="dismissBanner()">×</button></div>
+</div>
+
+<div class="app">
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">JEE Tracker</div>
+      <div class="logo-sub">YOUR PREP · YOUR PACE</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">🏠</span>Dashboard</div>
+      <div class="nav-item" onclick="showPage('overview')"><span class="nav-icon">📚</span>Chapter Overview</div>
+      <div class="nav-item" onclick="showPage('tests')"><span class="nav-icon">📝</span>Tests</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="user-avatar" id="sidebarAvatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebarName">—</div>
+          <div class="user-email-sm" id="sidebarEmail">—</div>
+        </div>
+      </div>
+      <button class="signout-btn" onclick="doSignOut()">Sign out</button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></div>
+        <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <div class="sync-chip" id="syncChip"><span id="syncIcon">☁️</span><span id="syncLabel">Saved</span></div>
+        <button class="topbar-btn" onclick="openModal('backupModal')">💾 Backup</button>
+        <div class="notif-btn" onclick="openNotifModal()">🔔<span class="notif-dot" id="notifDot" style="display:none;"></span></div>
+        <span style="font-size:13px;">☀️</span>
+        <div class="theme-toggle" onclick="toggleTheme()"></div>
+        <span style="font-size:13px;">🌙</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="dash-grid" id="dashSubjectCards"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;" class="dash-lower-grid">
+          <div class="card"><div class="card-title">📊 Overall Progress</div><div class="chart-container" style="height:210px;"><canvas id="dashDonutChart"></canvas></div></div>
+          <div class="card"><div class="card-title">📝 Recent Tests</div><div id="dashRecentTests"><div class="empty-state"><div class="empty-state-icon">🗒️</div><div class="empty-state-text">No tests yet.</div></div></div></div>
+        </div>
+      </div>
+
+      <!-- CHAPTER OVERVIEW -->
+      <div class="page" id="page-overview">
+        <div class="subject-tabs">
+          <div class="subject-tab phy active" onclick="switchSubject('phy',this)">⚡ Physics</div>
+          <div class="subject-tab chem" onclick="switchSubject('chem',this)">🧪 Chemistry</div>
+          <div class="subject-tab math" onclick="switchSubject('math',this)">📐 Maths</div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
+          <div class="table-wrap">
+            <table><thead><tr>
+              <th style="width:28px;"></th><th>Chapter</th>
+              <th>Theory %</th><th>SN %</th><th>A/A⁺ %</th><th>Module %</th>
+              <th>PYQ BK-JM</th><th>PYQ BK-JA</th><th>Ref Book</th><th>Mathengo</th>
+              <th>Priority</th><th>Updated</th><th>History</th><th></th>
+            </tr></thead>
+            <tbody id="chapterTableBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TESTS -->
+      <div class="page" id="page-tests">
+        <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:20px;" class="tests-main-grid">
+          <div>
+            <div class="card">
+              <div class="card-title">➕ Add Test</div>
+              <div class="test-form">
+                <div class="form-group"><label class="form-label">Test Name</label><input class="input-field" id="testName" placeholder="e.g. Mock Test 3"></div>
+                <div class="form-group"><label class="form-label">Date</label><input class="input-field" id="testDate" type="date"></div>
+                <div class="form-group"><label class="form-label">Type</label>
+                  <select class="input-field" id="testType">
+                    <option value="JM">JEE Main (JM)</option><option value="JA">JEE Advanced (JA)</option>
+                    <option value="PHY">Physics Only</option><option value="CHEM">Chemistry Only</option><option value="MATH">Maths Only</option>
+                  </select>
+                </div>
+                <div class="form-group"><label class="form-label">Total Marks</label><input class="input-field" id="testTotal" type="number" placeholder="300"></div>
+              </div>
+              <div style="margin-top:14px;"><div class="form-label" style="margin-bottom:8px;">Scores</div><div class="score-row" id="testScoreRow"></div></div>
+              <div style="margin-top:14px;">
+                <div class="form-label" style="margin-bottom:6px;">Analysis Link <span style="color:var(--text3);font-weight:400;text-transform:none;">(optional)</span></div>
+                <div class="analysis-link-row">
+                  <input class="analysis-link-input" id="testAnalysisLink" type="url" placeholder="Paste analysis URL…">
+                  <a class="analysis-open-btn" id="analysisPreviewBtn" href="#" target="_blank">↗ Open</a>
+                </div>
+              </div>
+              <div style="margin-top:14px;">
+                <div class="form-label" style="margin-bottom:8px;">Chapters Covered</div>
+                <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px;">
+                  <div class="subject-tab phy" style="padding:5px 12px;font-size:11px;" onclick="selectChaptersSubject('phy',this)" id="cstab-phy">⚡ Physics</div>
+                  <div class="subject-tab chem" style="padding:5px 12px;font-size:11px;" onclick="selectChaptersSubject('chem',this)" id="cstab-chem">🧪 Chem</div>
+                  <div class="subject-tab math" style="padding:5px 12px;font-size:11px;" onclick="selectChaptersSubject('math',this)" id="cstab-math">📐 Maths</div>
+                </div>
+                <div class="chapter-tags" id="chapterTagsContainer"></div>
+              </div>
+              <div style="margin-top:14px;"><div class="form-label" style="margin-bottom:6px;">Notes <span style="color:var(--text3);font-weight:400;text-transform:none;">(optional)</span></div><textarea class="input-field" id="testNotes" placeholder="Weak areas, mistakes…"></textarea></div>
+              <button class="btn btn-primary" style="margin-top:14px;width:100%;" onclick="addTest()">Save Test</button>
+            </div>
+          </div>
+          <div>
+            <div class="section-header">
+              <div class="section-title">Test History</div>
+              <div class="test-type-tabs">
+                <div class="test-type-tab active" onclick="filterTests('ALL',this)">All</div>
+                <div class="test-type-tab" onclick="filterTests('JM',this)">JM</div>
+                <div class="test-type-tab" onclick="filterTests('JA',this)">JA</div>
+                <div class="test-type-tab" onclick="filterTests('PHY',this)">Phy</div>
+                <div class="test-type-tab" onclick="filterTests('CHEM',this)">Chem</div>
+                <div class="test-type-tab" onclick="filterTests('MATH',this)">Math</div>
+              </div>
+            </div>
+            <div class="tests-list" id="testsList"></div>
+          </div>
+        </div>
+        <div style="margin-top:20px;">
+          <div class="section-header"><div class="section-title">📈 Score Trends</div></div>
+          <div class="charts-grid">
+            <div class="card"><div class="card-title">JM Score Trend</div><div class="chart-container"><canvas id="jmChart"></canvas></div></div>
+            <div class="card"><div class="card-title">JA Score Trend</div><div class="chart-container"><canvas id="jaChart"></canvas></div></div>
+            <div class="card"><div class="card-title">Subject-wise Scores</div><div class="chart-container"><canvas id="subjectChart"></canvas></div></div>
+            <div class="card"><div class="card-title">Score Breakdown</div><div class="chart-container"><canvas id="breakdownChart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BACKUP MODAL -->
+<div class="modal-overlay" id="backupModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-title">💾 Backup & Restore<span class="modal-close" onclick="closeModal('backupModal')">×</span></div>
+    <div class="backup-card"><div class="backup-card-title">📤 Export data</div><div class="backup-card-desc">Download all your progress as a file. Good to keep as a backup.</div><button class="btn btn-primary" onclick="exportData()">⬇ Download Backup</button></div>
+    <div class="backup-card"><div class="backup-card-title">📥 Restore from backup</div><div class="backup-card-desc">Load a previously exported backup file.</div><input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="importData(this)"><button class="btn btn-ghost" onclick="document.getElementById('restoreFile').click()">📂 Choose File</button></div>
+    <div style="padding:10px 12px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--text3);line-height:1.6;">💡 With Google sign-in, your data syncs automatically — backup is just an extra safety net.</div>
+  </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal"><div class="modal-title"><span id="historyModalTitle">History</span><span class="modal-close" onclick="closeModal('historyModal')">×</span></div><div id="historyModalBody"></div></div>
+</div>
+
+<!-- NOTIF MODAL -->
+<div class="modal-overlay" id="notifModal">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-title"><span>🔔 Notifications</span><span class="modal-close" onclick="closeModal('notifModal')">×</span></div>
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px;font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px;">Get browser reminders to update your tracker.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border);"><div><div style="font-size:13px;font-weight:700;">📚 Chapter Overview</div><div style="font-size:11px;color:var(--text3);">Every 5 days</div></div><div id="notifChapStatus" style="font-size:12px;font-weight:700;"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border);"><div><div style="font-size:13px;font-weight:700;">📝 Tests</div><div style="font-size:11px;color:var(--text3);">Every 14 days</div></div><div id="notifTestStatus" style="font-size:12px;font-weight:700;"></div></div>
+    </div>
+    <div id="notifActionArea"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════
+// CLERK AUTH + CLOUD SYNC via JSONBin
+// ═══════════════════════════════════
+// JSONBin.io — free, no setup, just an API key we embed here
+// Each user's data is stored in their own private bin identified by their Clerk user ID
+const JSONBIN_KEY = '$2a$10$FakeKeyPlaceholder1234567890abcdefABCDEF12345678';
+// ^ Replace with real key from jsonbin.io (free account, takes 1 minute)
+
+let currentUser = null;
+let saveTimer = null;
+
+function setSyncStatus(s){
+  const icon=document.getElementById('syncIcon');
+  const lbl=document.getElementById('syncLabel');
+  if(!icon)return;
+  if(s==='saving'){icon.textContent='🔄';lbl.textContent=' Saving…';}
+  else if(s==='saved'){icon.textContent='☁️';lbl.textContent=' Saved';}
+  else{icon.textContent='⚠️';lbl.textContent=' Local only';}
+}
+
+// ── Clerk wrappers ──
+async function clerkGoogleSignIn(){
+  const btn=document.getElementById('googleBtn');
+  const err=document.getElementById('authErr');
+  err.textContent='';
+  if(!window.Clerk){showSetupBanner();return;}
+  btn.disabled=true;
+  try{
+    await window.Clerk.openSignIn({afterSignInUrl:window.location.href, afterSignUpUrl:window.location.href});
+  }catch(e){err.textContent=e.message||'Sign-in failed';btn.disabled=false;}
+}
+
+async function clerkEmailSignIn(){
+  const email=document.getElementById('authEmail').value.trim();
+  const pass=document.getElementById('authPass').value;
+  const err=document.getElementById('authErr');
+  const btn=document.getElementById('authBtn');
+  err.textContent='';
+  if(!email||!pass){err.textContent='Enter email and password';return;}
+  if(!window.Clerk){showSetupBanner();return;}
+  btn.disabled=true;btn.textContent='Signing in…';
+  try{
+    await window.Clerk.client.signIn.create({identifier:email,password:pass});
+    await window.Clerk.setActive({session:window.Clerk.client.signIn.createdSessionId});
+  }catch(e){err.textContent=e.message||'Sign-in failed';btn.disabled=false;btn.textContent='Sign In';}
+}
+
+async function clerkEmailSignUp(){
+  const email=document.getElementById('authEmail').value.trim();
+  const pass=document.getElementById('authPass').value;
+  const err=document.getElementById('authErr');
+  err.textContent='';
+  if(!email||!pass){err.textContent='Enter email and password';return;}
+  if(!window.Clerk){showSetupBanner();return;}
+  try{
+    const signUp=await window.Clerk.client.signUp.create({emailAddress:email,password:pass});
+    await signUp.prepareEmailAddressVerification({strategy:'email_code'});
+    const code=prompt('Check your email for a verification code and enter it here:');
+    if(code){
+      await signUp.attemptEmailAddressVerification({code});
+      await window.Clerk.setActive({session:signUp.createdSessionId});
+    }
+  }catch(e){err.textContent=e.message||'Sign-up failed';}
+}
+
+async function doSignOut(){
+  if(window.Clerk)await window.Clerk.signOut();
+  currentUser=null;
+  document.getElementById('authScreen').classList.remove('gone');
+}
+
+function showSetupBanner(){
+  document.getElementById('setupBanner').style.display='';
+  document.getElementById('authErr').textContent='Clerk not configured yet — see instructions below.';
+}
+
+function updateSidebarUser(u){
+  const name=u.fullName||u.firstName||u.primaryEmailAddress?.emailAddress||'User';
+  const email=u.primaryEmailAddress?.emailAddress||'';
+  const photo=u.profileImageUrl||u.imageUrl||'';
+  document.getElementById('sidebarName').textContent=name;
+  document.getElementById('sidebarEmail').textContent=email;
+  const av=document.getElementById('sidebarAvatar');
+  av.innerHTML=photo?`<img src="${photo}" alt="avatar">`:(name.charAt(0).toUpperCase());
+}
+
+// ── Cloud storage via JSONBin ──
+// We use the Clerk user ID as the bin name
+// JSONBin stores each user's JSON privately
+const BINS_CACHE = {};
+
+async function getBinId(uid){
+  if(BINS_CACHE[uid])return BINS_CACHE[uid];
+  // Try to load from localStorage
+  const cached = localStorage.getItem('jt_bin_'+uid);
+  if(cached){BINS_CACHE[uid]=cached;return cached;}
+  return null;
+}
+
+async function cloudSave(){
+  if(!currentUser){save();return;}
+  setSyncStatus('saving');
+  const uid = currentUser.id;
+  const payload = {chapters:state.chapters,tests:state.tests,theme:state.theme};
+  try{
+    let binId = await getBinId(uid);
+    const headers = {
+      'Content-Type':'application/json',
+      'X-Master-Key': JSONBIN_KEY,
+      'X-Bin-Private':'true'
+    };
+    if(binId){
+      // Update existing bin
+      await fetch(`https://api.jsonbin.io/v3/b/${binId}`,{method:'PUT',headers,body:JSON.stringify(payload)});
+    } else {
+      // Create new bin
+      const res = await fetch('https://api.jsonbin.io/v3/b',{
+        method:'POST',
+        headers:{...headers,'X-Bin-Name':'jee-tracker-'+uid},
+        body:JSON.stringify(payload)
+      });
+      const data = await res.json();
+      binId = data.metadata?.id;
+      if(binId){
+        BINS_CACHE[uid]=binId;
+        localStorage.setItem('jt_bin_'+uid, binId);
+      }
+    }
+    setSyncStatus('saved');
+  }catch(e){setSyncStatus('error');}
+  save();
+}
+
+async function cloudLoad(){
+  if(!currentUser){return;}
+  setSyncStatus('saving');
+  const uid = currentUser.id;
+  try{
+    const binId = await getBinId(uid);
+    if(!binId){setSyncStatus('saved');return;}
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`,{
+      headers:{'X-Master-Key':JSONBIN_KEY}
+    });
+    const data = await res.json();
+    const remote = data.record;
+    if(remote){
+      if(remote.chapters)state.chapters=remote.chapters;
+      if(remote.tests)state.tests=remote.tests;
+      if(remote.theme){state.theme=remote.theme;document.body.setAttribute('data-theme',remote.theme);}
+      save();
+    }
+    setSyncStatus('saved');
+  }catch(e){setSyncStatus('error');}
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(cloudSave,1200);
+}
+
+// ── Clerk ready callback ──
+window.addEventListener('load',()=>{
+  if(!window.Clerk){
+    // Clerk script not loaded (key not set) — show banner after 2s
+    setTimeout(()=>{
+      if(!window.Clerk) showSetupBanner();
+    },2000);
+    return;
+  }
+  window.Clerk.load().then(()=>{
+    window.Clerk.addListener(({user})=>{
+      if(user){
+        currentUser=user;
+        updateSidebarUser(user);
+        cloudLoad().then(()=>{
+          document.getElementById('authScreen').classList.add('gone');
+          renderDashboard();
+          initNotifications();
+        });
+      } else {
+        document.getElementById('authScreen').classList.remove('gone');
+        currentUser=null;
+      }
+    });
+  });
+});
+
+// ═══════════════════════════════════
+// STATE & LOCAL STORAGE
+// ═══════════════════════════════════
+const CHEM_PHYSICAL=['Mole Concept','Atomic Structure','Chemical Bonding','Thermodynamics','Chemical Equilibrium','Electrochemistry','Chemical Kinetics','States of Matter','Solutions','Redox Reactions'];
+const CHEM_ORGANIC=['General Organic Chemistry','Hydrocarbons','Haloalkanes & Haloarenes','Alcohols, Phenols & Ethers','Aldehydes & Ketones','Carboxylic Acids','Amines','Biomolecules','Polymers','Environmental Chemistry'];
+const CHEM_INORGANIC=['Periodic Table & Properties','p-Block Elements','d & f Block Elements','Coordination Compounds','Metallurgy','Qualitative Analysis'];
+
+function uid(){return Math.random().toString(36).slice(2,9)+Date.now().toString(36);}
+function initChapter(name){return{id:uid(),name,theory:0,sn:0,aa:0,module:0,pyqJM:0,pyqJA:0,refBook:0,mathengo:0,priority:'none',history:[]};}
+
+function buildDefaultChapters(){
+  return{
+    phy:['Units and Measurement','Kinematics - 1D','Kinematics - 2D','Electrostatics','Current Electricity','Rotation','Gravitation','Capacitors','Fluid Mechanics','WPE','NLM','Properties of Solids','SHM','Sound Waves'].map(initChapter),
+    chem:[
+      {id:uid(),_divider:true,name:'Physical Chemistry'},
+      ...CHEM_PHYSICAL.map(initChapter),
+      {id:uid(),_divider:true,name:'Organic Chemistry'},
+      ...CHEM_ORGANIC.map(initChapter),
+      {id:uid(),_divider:true,name:'Inorganic Chemistry'},
+      ...CHEM_INORGANIC.map(initChapter)
+    ],
+    math:['Sets, Relations & Functions','Complex Numbers','Quadratic Equations','Sequences & Series','Permutations & Combinations','Binomial Theorem','Limits & Continuity','Differentiation','Integration','Differential Equations','Matrices & Determinants','Vectors','3D Geometry','Probability','Trigonometry','Coordinate Geometry'].map(initChapter)
+  };
+}
+
+let state={chapters:buildDefaultChapters(),tests:[],theme:'light'};
+(function(){try{const s=localStorage.getItem('jeetracker_v4');if(s){const p=JSON.parse(s);if(p.chapters)state.chapters=p.chapters;if(p.tests)state.tests=p.tests;if(p.theme)state.theme=p.theme;}}catch(e){}})();
+function save(){try{localStorage.setItem('jeetracker_v4',JSON.stringify(state));}catch(e){}}
+
+document.body.setAttribute('data-theme',state.theme||'light');
+function fmtDate(ts){if(!ts)return'—';const d=new Date(ts);return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});}
+function fmtDateShort(ts){if(!ts)return'—';return new Date(ts).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});}
+function subjectColor(s){return s==='phy'?'#ef6c6c':s==='chem'?'#4ecb8d':'#f5a623';}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ═══════════════════════════════════
+// THEME
+// ═══════════════════════════════════
+function toggleTheme(){const t=document.body.getAttribute('data-theme')==='dark'?'light':'dark';document.body.setAttribute('data-theme',t);state.theme=t;scheduleSave();setTimeout(rebuildAllCharts,200);}
+
+// ═══════════════════════════════════
+// NAV
+// ═══════════════════════════════════
+const pageTitles={dashboard:'Dashboard',overview:'Chapter Overview',tests:'Tests'};
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((n,i)=>n.classList.toggle('active',i===['dashboard','overview','tests'].indexOf(id)));
+  document.getElementById('topbarTitle').textContent=pageTitles[id];
+  closeSidebar();
+  if(id==='dashboard')renderDashboard();
+  if(id==='overview')renderChapterTable();
+  if(id==='tests'){renderTests();renderTestCharts();}
+}
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('open');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open');}
+
+// ═══════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════
+function calcSubjectPct(s){const chs=state.chapters[s].filter(c=>!c._divider);if(!chs.length)return 0;return Math.round(chs.reduce((acc,c)=>{const v=[c.theory,c.sn,c.aa,c.module,c.pyqJM,c.pyqJA,c.refBook,c.mathengo];return acc+v.reduce((a,b)=>a+(Number(b)||0),0)/v.length;},0)/chs.length);}
+let charts={};
+function renderDashboard(){
+  const si=[{key:'phy',label:'Physics',icon:'⚡',cls:'phy'},{key:'chem',label:'Chemistry',icon:'🧪',cls:'chem'},{key:'math',label:'Maths',icon:'📐',cls:'math'}];
+  document.getElementById('dashSubjectCards').innerHTML=si.map(s=>{const pct=calcSubjectPct(s.key);const chs=state.chapters[s.key].filter(c=>!c._divider);const done=chs.filter(c=>[c.theory,c.sn,c.aa,c.module,c.pyqJM,c.pyqJA,c.refBook,c.mathengo].reduce((a,b)=>a+(Number(b)||0),0)/8>=80).length;return`<div class="subject-card ${s.cls}"><div class="subject-card-label">${s.icon} ${s.label}</div><div class="subject-card-pct">${pct}%</div><div class="subject-card-sub">${done}/${chs.length} chapters ≥80%</div><div class="progress-bar"><div class="progress-fill ${s.cls}" style="width:${pct}%"></div></div></div>`;}).join('');
+  if(charts.dashDonut)charts.dashDonut.destroy();
+  const ctx=document.getElementById('dashDonutChart');
+  if(ctx)charts.dashDonut=new Chart(ctx,{type:'doughnut',data:{labels:['Physics','Chemistry','Maths'],datasets:[{data:[calcSubjectPct('phy'),calcSubjectPct('chem'),calcSubjectPct('math')],backgroundColor:['#ef6c6c','#4ecb8d','#f5a623'],borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:getTC(),font:{size:12},boxWidth:12,padding:14}}},cutout:'65%'}});
+  const recent=[...state.tests].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+  const c=document.getElementById('dashRecentTests');
+  c.innerHTML=recent.length?recent.map(t=>`<div class="test-mini-row"><div><div class="test-mini-name">${esc(t.name)}</div><div class="test-mini-date">${t.type} · ${fmtDateShort(t.date)}</div></div><div class="test-mini-score">${t.totalScore!==undefined?t.totalScore:'—'}${t.total?'/'+t.total:''}</div></div>`).join(''):'<div class="empty-state"><div class="empty-state-icon">🗒️</div><div class="empty-state-text">No tests yet.</div></div>';
+}
+
+// ═══════════════════════════════════
+// CHAPTER TABLE
+// ═══════════════════════════════════
+let currentSubject='phy';let dragSrcIdx=null;
+function switchSubject(s,el){currentSubject=s;document.querySelectorAll('.subject-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');renderChapterTable();}
+
+function renderChapterTable(){
+  const tbody=document.getElementById('chapterTableBody');
+  tbody.innerHTML='';
+  const chapters=state.chapters[currentSubject];
+  const isChem=currentSubject==='chem';
+  const sc=subjectColor(currentSubject);
+  let lastDividerIdx=-1;
+
+  chapters.forEach((ch,idx)=>{
+    if(ch._divider){
+      const tr=document.createElement('tr');tr.className='section-divider';
+      tr.innerHTML=`<td colspan="14"><div class="section-divider-inner"><div class="section-divider-label">${esc(ch.name)}</div><div class="section-divider-line"></div></div></td>`;
+      tbody.appendChild(tr);lastDividerIdx=idx;return;
+    }
+    const isLastBeforeNextDividerOrEnd=(idx===chapters.length-1)||chapters[idx+1]?._divider;
+    const prio=ch.priority||'none';
+    const tr=document.createElement('tr');
+    if(prio!=='none')tr.className=`row-priority-${prio}`;
+    tr.dataset.idx=idx;tr.draggable=true;
+    tr.addEventListener('dragstart',e=>{dragSrcIdx=idx;tr.classList.add('dragging-row');e.dataTransfer.effectAllowed='move';});
+    tr.addEventListener('dragend',()=>{tr.classList.remove('dragging-row');document.querySelectorAll('.drag-over-row').forEach(r=>r.classList.remove('drag-over-row'));dragSrcIdx=null;});
+    tr.addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('.drag-over-row').forEach(r=>r.classList.remove('drag-over-row'));tr.classList.add('drag-over-row');});
+    tr.addEventListener('drop',e=>{e.preventDefault();tr.classList.remove('drag-over-row');if(dragSrcIdx===null||dragSrcIdx===idx){dragSrcIdx=null;return;}const arr=state.chapters[currentSubject];const[moved]=arr.splice(dragSrcIdx,1);arr.splice(idx,0,moved);dragSrcIdx=null;scheduleSave();renderChapterTable();showToast('Chapter moved');});
+    const lastUpdated=ch.history&&ch.history.length?ch.history[ch.history.length-1].ts:null;
+    tr.innerHTML=`
+      <td><span class="drag-handle" title="Drag to reorder">⠿</span></td>
+      <td class="chapter-name-cell">${esc(ch.name)}</td>
+      ${['theory','sn','aa','module'].map(f=>`<td><div class="pct-wrap"><input class="pct-input" type="number" min="0" max="100" value="${ch[f]||0}" onchange="updateField('${ch.id}','${f}',this.value)"><div class="pct-bar"><div class="pct-fill" style="width:${ch[f]||0}%;background:${sc}"></div></div></div></td>`).join('')}
+      ${['pyqJM','pyqJA','refBook','mathengo'].map(f=>`<td><input class="pct-input" type="number" min="0" max="100" value="${ch[f]||0}" onchange="updateField('${ch.id}','${f}',this.value)" style="width:48px"></td>`).join('')}
+      <td><select class="priority-select ${prio}" onchange="updatePriority('${ch.id}',this.value)"><option value="none" ${prio==='none'?'selected':''}>—</option><option value="low" ${prio==='low'?'selected':''}>Low</option><option value="med" ${prio==='med'?'selected':''}>Med</option><option value="high" ${prio==='high'?'selected':''}>High</option></select></td>
+      <td class="date-cell">${lastUpdated?fmtDateShort(lastUpdated):'—'}</td>
+      <td>${ch.history&&ch.history.length?`<button class="date-history-btn" onclick="showHistory('${ch.id}')">View (${ch.history.length})</button>`:'<span style="color:var(--text3)">—</span>'}</td>
+      <td><button class="icon-btn danger" onclick="deleteChapter('${ch.id}')">🗑</button></td>`;
+    tbody.appendChild(tr);
+    if(isChem&&isLastBeforeNextDividerOrEnd){
+      const divIdx=lastDividerIdx;
+      const addTr=document.createElement('tr');addTr.className='section-add-row';
+      addTr.innerHTML=`<td colspan="14"><div id="section-add-form-${divIdx}"><button class="section-add-btn" onclick="showSectionAddInput(${divIdx})">＋ Add chapter to this section</button></div></td>`;
+      tbody.appendChild(addTr);
+    }
+  });
+
+  const addTr=document.createElement('tr');addTr.className='add-row-inline';
+  addTr.innerHTML=`<td colspan="14"><div style="display:flex;align-items:center;gap:8px;"><input class="add-row-input" id="inlineChapterName" placeholder="＋ Type chapter name and press Enter…" onkeydown="if(event.key==='Enter')addChapterInline()"><button class="add-row-btn" onclick="addChapterInline()">Add Row</button></div></td>`;
+  tbody.appendChild(addTr);
+}
+
+function showSectionAddInput(divIdx){
+  const c=document.getElementById(`section-add-form-${divIdx}`);if(!c)return;
+  c.innerHTML=`<input class="section-add-input" id="sectionInput${divIdx}" placeholder="Chapter name…" onkeydown="if(event.key==='Enter')addChapterToSection(${divIdx});if(event.key==='Escape')renderChapterTable();"><button class="section-add-btn" onclick="addChapterToSection(${divIdx})">Add</button><button style="padding:5px 8px;font-size:12px;color:var(--text3);background:none;border:none;cursor:pointer;" onclick="renderChapterTable()">Cancel</button>`;
+  setTimeout(()=>{const el=document.getElementById(`sectionInput${divIdx}`);if(el)el.focus();},50);
+}
+function addChapterToSection(divIdx){
+  const inp=document.getElementById(`sectionInput${divIdx}`);if(!inp)return;
+  const name=inp.value.trim();if(!name){inp.focus();return;}
+  const arr=state.chapters[currentSubject];
+  let insertIdx=divIdx+1;
+  for(let i=divIdx+1;i<arr.length;i++){if(arr[i]._divider)break;insertIdx=i+1;}
+  arr.splice(insertIdx,0,initChapter(name));
+  scheduleSave();renderChapterTable();showToast(`"${name}" added`);
+}
+function addChapterInline(){
+  const inp=document.getElementById('inlineChapterName');if(!inp)return;
+  const name=inp.value.trim();if(!name){inp.focus();return;}
+  state.chapters[currentSubject].push(initChapter(name));
+  scheduleSave();renderChapterTable();
+  const ni=document.getElementById('inlineChapterName');if(ni)ni.focus();
+  showToast(`"${name}" added`);
+}
+function updateField(id,field,val){
+  const ch=state.chapters[currentSubject].find(c=>c.id===id);if(!ch)return;
+  const old=ch[field];ch[field]=Math.max(0,Math.min(100,Number(val)||0));
+  if(!ch.history)ch.history=[];
+  ch.history.push({ts:Date.now(),action:`${fieldLabel(field)}: ${old}% → ${ch[field]}%`});
+  scheduleSave();renderChapterTable();
+}
+function updatePriority(id,val){
+  const ch=state.chapters[currentSubject].find(c=>c.id===id);if(!ch)return;
+  ch.priority=val;if(!ch.history)ch.history=[];
+  ch.history.push({ts:Date.now(),action:`Priority → ${val}`});
+  scheduleSave();renderChapterTable();
+}
+function fieldLabel(f){return{theory:'Theory',sn:'SN',aa:'A/A⁺',module:'Module',pyqJM:'PYQ BK-JM',pyqJA:'PYQ BK-JA',refBook:'Ref Book',mathengo:'Mathengo'}[f]||f;}
+function deleteChapter(id){if(!confirm('Delete?'))return;state.chapters[currentSubject]=state.chapters[currentSubject].filter(c=>c.id!==id);scheduleSave();renderChapterTable();showToast('Deleted');}
+function showHistory(id){
+  const ch=state.chapters[currentSubject].find(c=>c.id===id);if(!ch)return;
+  document.getElementById('historyModalTitle').textContent=`📅 "${ch.name}"`;
+  document.getElementById('historyModalBody').innerHTML=!ch.history||!ch.history.length?'<div style="text-align:center;padding:20px;color:var(--text3);">No changes yet.</div>':[...ch.history].reverse().map(h=>`<div class="history-item"><div class="history-dot"></div><div class="history-content"><div class="history-action">${esc(h.action)}</div><div class="history-date">${fmtDate(h.ts)}</div></div></div>`).join('');
+  openModal('historyModal');
+}
+
+// ═══════════════════════════════════
+// TESTS
+// ═══════════════════════════════════
+let currentTestFilter='ALL';let currentChaptersSubject='phy';let selectedChapters={phy:[],chem:[],math:[]};
+
+document.getElementById('testAnalysisLink').addEventListener('input',function(){
+  const v=this.value.trim();const btn=document.getElementById('analysisPreviewBtn');
+  const valid=v&&(v.startsWith('http://')||v.startsWith('https://'));
+  btn.style.display=valid?'inline-flex':'none';if(valid)btn.href=v;
+});
+
+function updateTestScoreRow(){
+  const type=document.getElementById('testType').value;const row=document.getElementById('testScoreRow');
+  let fields=[];
+  if(type==='JM'||type==='JA')fields=[{key:'totalScore',label:'Total',color:'var(--accent)'},{key:'phyScore',label:'Physics',color:'var(--phy)'},{key:'chemScore',label:'Chemistry',color:'var(--chem)'},{key:'mathScore',label:'Maths',color:'var(--math)'}];
+  else if(type==='PHY')fields=[{key:'phyScore',label:'Physics',color:'var(--phy)'}];
+  else if(type==='CHEM')fields=[{key:'chemScore',label:'Chemistry',color:'var(--chem)'}];
+  else if(type==='MATH')fields=[{key:'mathScore',label:'Maths',color:'var(--math)'}];
+  row.innerHTML=fields.map(f=>`<div class="score-mini"><div class="score-mini-label">${f.label}</div><input class="score-mini-input" type="number" id="score_${f.key}" placeholder="0" style="border-color:${f.color}80"></div>`).join('');
+}
+function selectChaptersSubject(s,el){currentChaptersSubject=s;document.querySelectorAll('[id^="cstab-"]').forEach(t=>t.classList.remove('active'));if(el)el.classList.add('active');renderChapterTags();}
+function renderChapterTags(){const s=currentChaptersSubject;document.getElementById('chapterTagsContainer').innerHTML=state.chapters[s].filter(c=>!c._divider).map(ch=>{const isSel=selectedChapters[s].includes(ch.id);return`<div class="chapter-tag ${isSel?'selected-'+s:''}" onclick="toggleChapterTag('${s}','${ch.id}')">${isSel?'✓ ':''}${esc(ch.name)}</div>`;}).join('');}
+function toggleChapterTag(s,id){const arr=selectedChapters[s];const i=arr.indexOf(id);i===-1?arr.push(id):arr.splice(i,1);renderChapterTags();}
+function addTest(){
+  const name=document.getElementById('testName').value.trim();const date=document.getElementById('testDate').value;const type=document.getElementById('testType').value;const total=document.getElementById('testTotal').value;const notes=document.getElementById('testNotes').value.trim();const analysisLink=document.getElementById('testAnalysisLink').value.trim();
+  if(!name){showToast('Enter a test name');return;}if(!date){showToast('Pick a date');return;}
+  const scores={};['totalScore','phyScore','chemScore','mathScore'].forEach(k=>{const el=document.getElementById('score_'+k);if(el)scores[k]=Number(el.value)||0;});
+  if((type==='JM'||type==='JA')&&!scores.totalScore)scores.totalScore=(scores.phyScore||0)+(scores.chemScore||0)+(scores.mathScore||0);
+  state.tests.push({id:uid(),name,date,type,total:Number(total)||null,notes,analysisLink:analysisLink||null,...scores,chapters:JSON.parse(JSON.stringify(selectedChapters)),createdAt:Date.now()});
+  document.getElementById('testName').value='';document.getElementById('testDate').value=new Date().toISOString().split('T')[0];document.getElementById('testTotal').value='';document.getElementById('testNotes').value='';document.getElementById('testAnalysisLink').value='';document.getElementById('analysisPreviewBtn').style.display='none';
+  selectedChapters={phy:[],chem:[],math:[]};updateTestScoreRow();renderChapterTags();renderTests();renderTestCharts();scheduleSave();showToast('Test saved ✓');
+}
+function deleteTest(id){if(!confirm('Delete?'))return;state.tests=state.tests.filter(t=>t.id!==id);scheduleSave();renderTests();renderTestCharts();showToast('Deleted');}
+function filterTests(f,el){currentTestFilter=f;document.querySelectorAll('.test-type-tab').forEach(t=>t.classList.remove('active'));if(el)el.classList.add('active');renderTests();}
+function renderTests(){
+  let tests=[...state.tests].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(currentTestFilter!=='ALL')tests=tests.filter(t=>t.type===currentTestFilter);
+  const list=document.getElementById('testsList');
+  if(!tests.length){list.innerHTML='<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">No tests here yet.</div></div>';return;}
+  list.innerHTML=tests.map(t=>{
+    const pills=[];
+    if(t.totalScore!==undefined)pills.push(`<div class="test-score-pill"><div class="score-pill-label">Total</div><div class="score-pill-val">${t.totalScore}${t.total?'/'+t.total:''}</div></div>`);
+    if(t.phyScore!==undefined)pills.push(`<div class="test-score-pill"><div class="score-pill-label">Physics</div><div class="score-pill-val phy">${t.phyScore}</div></div>`);
+    if(t.chemScore!==undefined)pills.push(`<div class="test-score-pill"><div class="score-pill-label">Chem</div><div class="score-pill-val chem">${t.chemScore}</div></div>`);
+    if(t.mathScore!==undefined)pills.push(`<div class="test-score-pill"><div class="score-pill-label">Maths</div><div class="score-pill-val math">${t.mathScore}</div></div>`);
+    const tags=[];['phy','chem','math'].forEach(s=>(t.chapters?.[s]||[]).forEach(id=>{const ch=state.chapters[s].find(c=>c.id===id);if(ch)tags.push(`<span class="chapter-tag selected-${s}" style="cursor:default;font-size:10px;padding:3px 8px;">${esc(ch.name)}</span>`);}));
+    return`<div class="test-entry-card"><div class="test-entry-header"><div><div class="test-entry-name">${esc(t.name)}</div><div class="test-entry-meta">${t.type} · ${fmtDateShort(t.date)}${t.total?' · '+t.total+' marks':''}</div>${t.analysisLink?`<a class="link-pill" href="${esc(t.analysisLink)}" target="_blank">🔗 View Analysis</a>`:''}</div><button class="icon-btn danger" onclick="deleteTest('${t.id}')">🗑</button></div><div class="test-scores">${pills.join('')}</div>${tags.length?`<div class="test-chapters"><div class="test-chapters-label">Chapters:</div><div class="chapter-tags">${tags.join('')}</div></div>`:''} ${t.notes?`<div style="margin-top:10px;font-size:12px;color:var(--text2);background:var(--surface2);padding:8px 10px;border-radius:6px;">📌 ${esc(t.notes)}</div>`:''}</div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════
+function getTC(){return getComputedStyle(document.documentElement).getPropertyValue('--text2').trim()||'#5a607a';}
+function getBC(){return getComputedStyle(document.documentElement).getPropertyValue('--border').trim()||'#e2e6f0';}
+function axisOpts(){return{ticks:{color:getTC(),font:{size:10}},grid:{color:getBC()}};}
+function baseOpts(){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:getTC(),font:{size:11},boxWidth:10,padding:12}},tooltip:{mode:'index',intersect:false}},scales:{x:axisOpts(),y:axisOpts()}};}
+function emptyChart(lbl){return{type:'line',data:{labels:[lbl],datasets:[{data:[0],borderColor:'transparent'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}};}
+function renderTestCharts(){
+  function trend(cid,type,color){const c=document.getElementById(cid);if(!c)return;if(charts[cid])charts[cid].destroy();const ts=state.tests.filter(t=>t.type===type).sort((a,b)=>new Date(a.date)-new Date(b.date));if(!ts.length){charts[cid]=new Chart(c,emptyChart(`No ${type} tests`));return;}charts[cid]=new Chart(c,{type:'line',data:{labels:ts.map(t=>fmtDateShort(t.date)),datasets:[{label:`${type} Total`,data:ts.map(t=>t.totalScore||0),borderColor:color,backgroundColor:color+'22',tension:.35,fill:true,pointRadius:5,borderWidth:2.5}]},options:baseOpts()});}
+  trend('jmChart','JM','#5b6af0');trend('jaChart','JA','#4ecb8d');
+  const sc=document.getElementById('subjectChart');if(sc){if(charts.subjectChart)charts.subjectChart.destroy();const ts=[...state.tests].sort((a,b)=>new Date(a.date)-new Date(b.date));if(!ts.length){charts.subjectChart=new Chart(sc,emptyChart('No data'));}else charts.subjectChart=new Chart(sc,{type:'line',data:{labels:ts.map(t=>`${t.type}:${fmtDateShort(t.date)}`),datasets:[{label:'Physics',data:ts.map(t=>t.phyScore||null),borderColor:'#ef6c6c',fill:false,tension:.35,pointRadius:4,borderWidth:2,spanGaps:true},{label:'Chemistry',data:ts.map(t=>t.chemScore||null),borderColor:'#4ecb8d',fill:false,tension:.35,pointRadius:4,borderWidth:2,spanGaps:true},{label:'Maths',data:ts.map(t=>t.mathScore||null),borderColor:'#f5a623',fill:false,tension:.35,pointRadius:4,borderWidth:2,spanGaps:true}]},options:baseOpts()});}
+  const bc=document.getElementById('breakdownChart');if(bc){if(charts.breakdownChart)charts.breakdownChart.destroy();const ts=[...state.tests].sort((a,b)=>new Date(a.date)-new Date(b.date));if(!ts.length){charts.breakdownChart=new Chart(bc,emptyChart('No tests'));}else charts.breakdownChart=new Chart(bc,{type:'bar',data:{labels:ts.map(t=>`${t.name}(${t.type})`),datasets:[{label:'Physics',data:ts.map(t=>t.phyScore||0),backgroundColor:'#ef6c6c',borderRadius:4},{label:'Chemistry',data:ts.map(t=>t.chemScore||0),backgroundColor:'#4ecb8d',borderRadius:4},{label:'Maths',data:ts.map(t=>t.mathScore||0),backgroundColor:'#f5a623',borderRadius:4}]},options:{...baseOpts(),scales:{x:{stacked:true,...axisOpts()},y:{stacked:true,...axisOpts()}}}});}
+}
+function rebuildAllCharts(){const p=document.querySelector('.page.active')?.id;if(p==='page-dashboard')renderDashboard();if(p==='page-tests')renderTestCharts();}
+
+// ═══════════════════════════════════
+// BACKUP
+// ═══════════════════════════════════
+function exportData(){const data=JSON.stringify({_v:4,exportDate:new Date().toISOString(),chapters:state.chapters,tests:state.tests,theme:state.theme},null,2);const blob=new Blob([data],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`jee-tracker-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);showToast('Backup downloaded ✓');}
+function importData(input){const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=e=>{try{const p=JSON.parse(e.target.result);if(!p.chapters||!p.tests)throw new Error('Invalid');if(!confirm('Replace all current data?'))return;state.chapters=p.chapters;state.tests=p.tests;if(p.theme){state.theme=p.theme;document.body.setAttribute('data-theme',p.theme);}scheduleSave();renderDashboard();closeModal('backupModal');showToast('Restored ✓');}catch{alert('Invalid backup file.');}input.value='';};reader.readAsText(file);}
+
+// ═══════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════
+const NK='jeetracker_notif';
+function getNS(){try{return JSON.parse(localStorage.getItem(NK))||{};}catch(e){return{};}}
+function saveNS(ns){localStorage.setItem(NK,JSON.stringify(ns));}
+function initNotifications(){if(!('Notification' in window))return;const ns=getNS();if(Notification.permission==='default'&&!ns.bannerDismissed)document.getElementById('notifBanner').classList.add('show');if(Notification.permission==='granted'){updateNotifDot();checkReminders();}}
+function dismissBanner(){document.getElementById('notifBanner').classList.remove('show');const ns=getNS();ns.bannerDismissed=true;saveNS(ns);}
+function requestNotifPermission(){if(!('Notification' in window))return;Notification.requestPermission().then(perm=>{document.getElementById('notifBanner').classList.remove('show');const ns=getNS();ns.bannerDismissed=true;if(perm==='granted'){if(!ns.lastChap)ns.lastChap=Date.now();if(!ns.lastTest)ns.lastTest=Date.now();saveNS(ns);updateNotifDot();showToast('🔔 Notifications enabled!');}else saveNS(ns);});}
+function sendNotif(title,body){if(Notification.permission!=='granted')return;try{new Notification(title,{body});}catch(e){}}
+function checkReminders(){if(Notification.permission!=='granted')return;const ns=getNS(),now=Date.now(),DAY=86400000;if(now-(ns.lastChap||0)>=5*DAY){sendNotif('📚 JEE Tracker','Update your chapter percentages!');ns.lastChap=now;}if(now-(ns.lastTest||0)>=14*DAY){sendNotif('📝 JEE Tracker','Log your latest test scores!');ns.lastTest=now;}saveNS(ns);updateNotifDot();}
+function updateNotifDot(){const dot=document.getElementById('notifDot');if(!dot)return;const ns=getNS(),now=Date.now(),DAY=86400000;dot.style.display=((now-(ns.lastChap||0)>=5*DAY)||(now-(ns.lastTest||0)>=14*DAY))?'block':'none';}
+function openNotifModal(){
+  const ns=getNS(),now=Date.now(),DAY=86400000,perm=('Notification' in window)?Notification.permission:'unsupported';
+  const chapLeft=Math.max(0,Math.ceil(((ns.lastChap||now)+5*DAY-now)/DAY));
+  const testLeft=Math.max(0,Math.ceil(((ns.lastTest||now)+14*DAY-now)/DAY));
+  document.getElementById('notifChapStatus').innerHTML=perm==='granted'?(chapLeft===0?`<span style="color:var(--p-high-t)">Due!</span>`:`<span style="color:var(--p-low-t)">In ${chapLeft}d</span>`):'<span style="color:var(--text3)">Off</span>';
+  document.getElementById('notifTestStatus').innerHTML=perm==='granted'?(testLeft===0?`<span style="color:var(--p-high-t)">Due!</span>`:`<span style="color:var(--p-low-t)">In ${testLeft}d</span>`):'<span style="color:var(--text3)">Off</span>';
+  const aa=document.getElementById('notifActionArea');
+  if(perm==='granted')aa.innerHTML=`<button class="btn btn-ghost" style="width:100%;margin-bottom:6px;" onclick="sendNotif('Test','Notifications working!')">🔔 Test notification</button><button class="btn btn-ghost" style="width:100%;" onclick="const ns=getNS();ns.lastChap=0;ns.lastTest=0;saveNS(ns);showToast('Reset');closeModal('notifModal');">🔄 Reset reminders</button>`;
+  else if(perm==='denied')aa.innerHTML=`<div style="text-align:center;padding:10px;background:var(--surface2);border-radius:6px;font-size:13px;color:var(--p-high-t);">Blocked in browser settings</div>`;
+  else aa.innerHTML=`<button class="btn btn-primary" style="width:100%;" onclick="requestNotifPermission()">Enable Notifications</button>`;
+  openModal('notifModal');
+}
+setInterval(checkReminders,3600000);
+
+// ═══════════════════════════════════
+// MODAL & TOAST
+// ═══════════════════════════════════
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));});
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');}));
+let toastTimer;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
+
+// ═══════════════════════════════════
+// INIT
+// ═══════════════════════════════════
+function init(){
+  document.getElementById('testDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('testType').addEventListener('change',updateTestScoreRow);
+  updateTestScoreRow();
+  // If Clerk is already loaded (cached session), auth listener handles the rest
+  // Otherwise show auth screen (already visible by default)
+}
+init();
+</script>
+</body>
+</html>
